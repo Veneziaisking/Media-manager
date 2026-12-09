@@ -58,7 +58,9 @@ Compose install.
    characters). Optional: `STREMIO_KIDS_ENABLED=true`, `STREMIO_KIDS_ADDON_TOKEN` and
    `STREMIO_KIDS_PUBLIC_BASE_URL` for the kids profile; `STREMIO_MDBLIST_API_KEY` for MDBList
    rows in the curated catalogs; `STREMIO_PLEX_SHARE_URL`, `STREMIO_PLEX_SHARE_TOKEN` and
-   `STREMIO_PLEX_SHARE_NAME` for a Plex server someone shared with you. The addon reuses Media
+   `STREMIO_PLEX_SHARE_NAME` for a Plex server someone shared with you. `STREMIO_HISTORY_MOVIES=false` and
+   `STREMIO_HISTORY_SERIES=false` hide the "Fortsæt film" and "Fortsæt serier" rows (playback is
+   still recorded for next-episode preparation). The addon reuses Media
    Manager's TMDB and TVDB keys; `STREMIO_TMDB_ACCESS_TOKEN(_FILE)` and
    `STREMIO_TVDB_API_KEY(_FILE)` override them.
 

@@ -26,25 +26,30 @@ type config struct {
 	// KidsMode serves the kids addon: its own manifest id, catalogs and
 	// collection, streams only for titles in its catalog snapshot, and no
 	// requests, Plex share or library-wide catalogs.
-	KidsMode         bool
-	UsenetEnabled    bool
-	UsenetStateDir   string
-	ListenAddr       string
-	AddonToken       string
-	PublicBaseURL    string
-	MMBaseURL        string
-	MMOwnerToken     string
-	AltMountRoot     string
-	CinemetaURL      string
-	TMDBBaseURL      string
-	TMDBToken        string
-	TVDBBaseURL      string
-	TVDBKey          string
-	UFCEventsURL     string // Wikipedia's List of UFC events; empty turns the UFC tile off
-	WrestlingWikiURL string // Wikipedia's API for WWE's and AEW's event lists; empty keeps TMDB's
-	UFCArtworkURL    string // TheSportsDB eventsday
-	CatalogConfig    string
-	CatalogSnapshot  string
+	KidsMode      bool
+	UsenetEnabled bool
+	// HideHistoryMovies and HideHistorySeries leave the "Fortsæt film" and
+	// "Fortsæt serier" rows out of the manifest. Playback is still recorded,
+	// for next-episode preparation and saved season packs.
+	HideHistoryMovies bool
+	HideHistorySeries bool
+	UsenetStateDir    string
+	ListenAddr        string
+	AddonToken        string
+	PublicBaseURL     string
+	MMBaseURL         string
+	MMOwnerToken      string
+	AltMountRoot      string
+	CinemetaURL       string
+	TMDBBaseURL       string
+	TMDBToken         string
+	TVDBBaseURL       string
+	TVDBKey           string
+	UFCEventsURL      string // Wikipedia's List of UFC events; empty turns the UFC tile off
+	WrestlingWikiURL  string // Wikipedia's API for WWE's and AEW's event lists; empty keeps TMDB's
+	UFCArtworkURL     string // TheSportsDB eventsday
+	CatalogConfig     string
+	CatalogSnapshot   string
 	// Optional Plex server shared with the owner's Plex account.
 	PlexShareURL   string
 	PlexShareToken string
@@ -53,30 +58,32 @@ type config struct {
 
 func loadConfig(options Options) (config, error) {
 	cfg := config{
-		SourceProbe:      getenv("PLAYBACK_SOURCE_PROBE") == "true",
-		ReadyFirst:       getenv("PLAYBACK_READY_FIRST") == "true",
-		KidsMode:         getenv("KIDS_MODE") == "true",
-		UsenetEnabled:    getenv("USENET_ENABLED") == "true",
-		UsenetStateDir:   env("USENET_STATE_DIR", dataPath("state")),
-		ListenAddr:       env("LISTEN_ADDR", "0.0.0.0:7000"),
-		AddonToken:       "",
-		PublicBaseURL:    normalizePublicURL(getenv("PUBLIC_BASE_URL")),
-		MMBaseURL:        env("MM_API_URL", "http://media-manager-api-1:8080"),
-		MMOwnerToken:     strings.TrimSpace(getenv("MM_OWNER_TOKEN")),
-		AltMountRoot:     env("ALTMOUNT_ROOT", "/mnt/altmount"),
-		CinemetaURL:      env("CINEMETA_URL", "https://v3-cinemeta.strem.io"),
-		TMDBBaseURL:      env("TMDB_BASE_URL", "https://api.themoviedb.org/3"),
-		TMDBToken:        strings.TrimSpace(getenv("TMDB_ACCESS_TOKEN")),
-		TVDBBaseURL:      env("TVDB_BASE_URL", "https://api4.thetvdb.com/v4"),
-		TVDBKey:          strings.TrimSpace(getenv("TVDB_API_KEY")),
-		WrestlingWikiURL: env("WRESTLING_EVENTS_URL", "https://en.wikipedia.org/w/api.php"),
-		UFCEventsURL:     env("UFC_EVENTS_URL", "https://en.wikipedia.org/w/api.php?action=parse&page=List_of_UFC_events&prop=wikitext&format=json&formatversion=2"),
-		UFCArtworkURL:    env("UFC_ARTWORK_URL", "https://www.thesportsdb.com/api/v1/json/123/eventsday.php"),
-		CatalogConfig:    env("CATALOG_CONFIG", dataPath("config", "catalogs.json")),
-		CatalogSnapshot:  env("CATALOG_SNAPSHOT", dataPath("catalog", "catalog-snapshot.json")),
-		PlexShareURL:     strings.TrimRight(strings.TrimSpace(getenv("PLEX_SHARE_URL")), "/"),
-		PlexShareToken:   strings.TrimSpace(getenv("PLEX_SHARE_TOKEN")),
-		PlexShareName:    env("PLEX_SHARE_NAME", "Plex share"),
+		SourceProbe:       getenv("PLAYBACK_SOURCE_PROBE") == "true",
+		ReadyFirst:        getenv("PLAYBACK_READY_FIRST") == "true",
+		KidsMode:          getenv("KIDS_MODE") == "true",
+		UsenetEnabled:     getenv("USENET_ENABLED") == "true",
+		HideHistoryMovies: getenv("HISTORY_MOVIES") == "false",
+		HideHistorySeries: getenv("HISTORY_SERIES") == "false",
+		UsenetStateDir:    env("USENET_STATE_DIR", dataPath("state")),
+		ListenAddr:        env("LISTEN_ADDR", "0.0.0.0:7000"),
+		AddonToken:        "",
+		PublicBaseURL:     normalizePublicURL(getenv("PUBLIC_BASE_URL")),
+		MMBaseURL:         env("MM_API_URL", "http://media-manager-api-1:8080"),
+		MMOwnerToken:      strings.TrimSpace(getenv("MM_OWNER_TOKEN")),
+		AltMountRoot:      env("ALTMOUNT_ROOT", "/mnt/altmount"),
+		CinemetaURL:       env("CINEMETA_URL", "https://v3-cinemeta.strem.io"),
+		TMDBBaseURL:       env("TMDB_BASE_URL", "https://api.themoviedb.org/3"),
+		TMDBToken:         strings.TrimSpace(getenv("TMDB_ACCESS_TOKEN")),
+		TVDBBaseURL:       env("TVDB_BASE_URL", "https://api4.thetvdb.com/v4"),
+		TVDBKey:           strings.TrimSpace(getenv("TVDB_API_KEY")),
+		WrestlingWikiURL:  env("WRESTLING_EVENTS_URL", "https://en.wikipedia.org/w/api.php"),
+		UFCEventsURL:      env("UFC_EVENTS_URL", "https://en.wikipedia.org/w/api.php?action=parse&page=List_of_UFC_events&prop=wikitext&format=json&formatversion=2"),
+		UFCArtworkURL:     env("UFC_ARTWORK_URL", "https://www.thesportsdb.com/api/v1/json/123/eventsday.php"),
+		CatalogConfig:     env("CATALOG_CONFIG", dataPath("config", "catalogs.json")),
+		CatalogSnapshot:   env("CATALOG_SNAPSHOT", dataPath("catalog", "catalog-snapshot.json")),
+		PlexShareURL:      strings.TrimRight(strings.TrimSpace(getenv("PLEX_SHARE_URL")), "/"),
+		PlexShareToken:    strings.TrimSpace(getenv("PLEX_SHARE_TOKEN")),
+		PlexShareName:     env("PLEX_SHARE_NAME", "Plex share"),
 	}
 	if path := getenv("MM_OWNER_TOKEN_FILE"); path != "" && cfg.MMOwnerToken == "" {
 		raw, err := os.ReadFile(path)

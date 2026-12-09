@@ -343,7 +343,7 @@ func (a *addon) catalog(w http.ResponseWriter, r *http.Request) {
 	kind := r.PathValue("type")
 	rest := strings.TrimSuffix(r.PathValue("rest"), ".json")
 	catalogID, extraRaw, _ := strings.Cut(rest, "/")
-	if a.usenet != nil && ((kind == "movie" && catalogID == "history-movies") || (kind == "series" && catalogID == "history-series")) {
+	if ((kind == "movie" && catalogID == "history-movies") || (kind == "series" && catalogID == "history-series")) && a.historyRowOn(kind) {
 		a.historyCatalog(w, r, kind, extraRaw)
 		return
 	}

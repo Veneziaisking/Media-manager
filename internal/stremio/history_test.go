@@ -357,3 +357,40 @@ func TestPackedEpisodeStaysInsideFlatPack(t *testing.T) {
 		t.Fatalf("missing episode resolved to %q", got)
 	}
 }
+
+func TestHistoryRowsCanBeTurnedOffPerKind(t *testing.T) {
+	ids := func(a *addon) []string {
+		var got []string
+		for _, row := range a.historyManifestRows(nil) {
+			got = append(got, row["id"].(string))
+		}
+		return got
+	}
+	u := testHistoryService(t)
+	a := u.a
+	a.usenet = u
+	if got := strings.Join(ids(a), ","); got != "history-movies,history-series" {
+		t.Fatalf("default rows = %s", got)
+	}
+	a.cfg.HideHistoryMovies = true
+	if got := strings.Join(ids(a), ","); got != "history-series" || a.historyRowOn("movie") || !a.historyRowOn("series") {
+		t.Fatalf("movies off: rows = %s", got)
+	}
+	a.cfg.HideHistoryMovies, a.cfg.HideHistorySeries = false, true
+	if got := strings.Join(ids(a), ","); got != "history-movies" || !a.historyRowOn("movie") || a.historyRowOn("series") {
+		t.Fatalf("series off: rows = %s", got)
+	}
+	a.usenet = nil
+	if got := ids(a); len(got) != 0 {
+		t.Fatalf("without Usenet: rows = %v", got)
+	}
+}
+
+func TestHistorySettingsReadFromEnvironment(t *testing.T) {
+	t.Setenv("STREMIO_HISTORY_MOVIES", "false")
+	t.Setenv("STREMIO_HISTORY_SERIES", "")
+	cfg, _ := loadConfig(Options{})
+	if !cfg.HideHistoryMovies || cfg.HideHistorySeries {
+		t.Fatalf("movies hidden %v, series hidden %v", cfg.HideHistoryMovies, cfg.HideHistorySeries)
+	}
+}

@@ -575,14 +575,31 @@ func (a *addon) historyCatalog(w http.ResponseWriter, r *http.Request, kind, ext
 	writeJSON(w, http.StatusOK, 0, map[string]any{"metas": metas})
 }
 
-func (a *addon) historyManifestRows(extra []map[string]any) []map[string]any {
+// historyRowOn reports whether the addon offers the watch-history row for
+// kind. STREMIO_HISTORY_MOVIES=false and STREMIO_HISTORY_SERIES=false turn
+// the rows off; playback is still recorded.
+func (a *addon) historyRowOn(kind string) bool {
 	if a.usenet == nil {
-		return nil
+		return false
 	}
-	return []map[string]any{
-		{"type": "movie", "id": "history-movies", "name": "Fortsæt film", "extra": extra},
-		{"type": "series", "id": "history-series", "name": "Fortsæt serier", "extra": extra},
+	switch kind {
+	case "movie":
+		return !a.cfg.HideHistoryMovies
+	case "series":
+		return !a.cfg.HideHistorySeries
 	}
+	return false
+}
+
+func (a *addon) historyManifestRows(extra []map[string]any) []map[string]any {
+	var rows []map[string]any
+	if a.historyRowOn("movie") {
+		rows = append(rows, map[string]any{"type": "movie", "id": "history-movies", "name": "Fortsæt film", "extra": extra})
+	}
+	if a.historyRowOn("series") {
+		rows = append(rows, map[string]any{"type": "series", "id": "history-series", "name": "Fortsæt serier", "extra": extra})
+	}
+	return rows
 }
 
 // packRootOf returns the release folder (<category>/<release>) that holds a
