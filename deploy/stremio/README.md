@@ -58,9 +58,7 @@ Compose install.
    characters). Optional: `STREMIO_KIDS_ENABLED=true`, `STREMIO_KIDS_ADDON_TOKEN` and
    `STREMIO_KIDS_PUBLIC_BASE_URL` for the kids profile; `STREMIO_MDBLIST_API_KEY` for MDBList
    rows in the curated catalogs; `STREMIO_PLEX_SHARE_URL`, `STREMIO_PLEX_SHARE_TOKEN` and
-   `STREMIO_PLEX_SHARE_NAME` for a Plex server someone shared with you. `STREMIO_HISTORY_MOVIES=false` and
-   `STREMIO_HISTORY_SERIES=false` hide the "Fortsæt film" and "Fortsæt serier" rows (playback is
-   still recorded for next-episode preparation). The addon reuses Media
+   `STREMIO_PLEX_SHARE_NAME` for a Plex server someone shared with you. The addon reuses Media
    Manager's TMDB and TVDB keys; `STREMIO_TMDB_ACCESS_TOKEN(_FILE)` and
    `STREMIO_TVDB_API_KEY(_FILE)` override them.
 
@@ -112,6 +110,11 @@ carries their token, so their playback is shown under their name. Renaming a per
 `playback-history.json` (90 days, at most 2000 sessions) in the data folder. A stream counts after
 1 MB, so a player's quick look at a file is not a session; a stream nobody reads for ten minutes
 ends.
+
+The addon also lists what you played through it as the rows "Fortsæt film" and "Fortsæt serier".
+**Indstillinger → Stremio og Nuvio → Rækker med det, du har set** shows or hides each row on its
+own, for every profile, without a restart (refresh the addon in Nuvio to see it at once). The choice
+is kept in `viewers.json`. Hidden rows still record playback, so the next episode is still prepared.
 
 ## Notes and limits
 

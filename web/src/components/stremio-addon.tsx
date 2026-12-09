@@ -46,7 +46,7 @@ export function StremioAddonSection() {
   const queryClient = useQueryClient()
   const query = useQuery({ queryKey: ["stremio-addon"], queryFn: ({ signal }) => loadStremioAddon(signal) })
   const toggleShared = useMutation({
-    mutationFn: (enabled: boolean) => updateStremioSettings(enabled),
+    mutationFn: (enabled: boolean) => updateStremioSettings({ shared_links_enabled: enabled }),
     onSuccess: (updated) => {
       queryClient.setQueryData(["stremio-addon"], updated)
       toast("good", updated.shared_links_enabled ? "De fælles adresser er slået til igen." : "De fælles adresser er slået fra. Kun personlige adresser virker nu.")
@@ -79,6 +79,7 @@ export function StremioAddonSection() {
   return (
     <div className="space-y-6">
       <ViewersCard kids={Boolean(addon.kids_manifest_url)} />
+      <HistoryRowsCard movies={addon.history_movies_enabled !== false} series={addon.history_series_enabled !== false} />
       <Card>
         <CardHeader
           title={(
@@ -111,6 +112,50 @@ export function StremioAddonSection() {
         </>
       ) : null}
     </div>
+  )
+}
+
+/** The "Fortsæt film" and "Fortsæt serier" rows, each turned on or off on its own. */
+function HistoryRowsCard({ movies, series }: { movies: boolean; series: boolean }) {
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const rows = [
+    { kind: "movies", label: "Fortsæt film", on: movies },
+    { kind: "series", label: "Fortsæt serier", on: series },
+  ] as const
+  const toggle = useMutation({
+    mutationFn: ({ kind, on }: { kind: "movies" | "series"; on: boolean }) => updateStremioSettings(kind === "movies" ? { history_movies_enabled: on } : { history_series_enabled: on }),
+    onSuccess: (updated, { kind, on }) => {
+      queryClient.setQueryData(["stremio-addon"], updated)
+      const label = kind === "movies" ? "Fortsæt film" : "Fortsæt serier"
+      toast("good", on ? `${label} vises igen i Nuvio.` : `${label} er skjult i Nuvio.`)
+    },
+    onError: (error) => toast("bad", errorMessage(error)),
+  })
+  return (
+    <Card>
+      <CardHeader
+        title="Rækker med det, du har set"
+        description="Vælg om rækkerne Fortsæt film og Fortsæt serier vises i Nuvio og Stremio. Afspilningen bliver husket uanset hvad, så næste afsnit stadig bliver gjort klar. Opdatér tilføjelsen i Nuvio for at se ændringen med det samme."
+      />
+      <ul className="divide-y divide-line">
+        {rows.map((row) => (
+          <li key={row.kind} className="flex items-center justify-between gap-3 px-5 py-3">
+            <span className="inline-flex items-center gap-2 text-sm font-medium">
+              {row.label}
+              <Badge tone={row.on ? "good" : "neutral"}>{row.on ? "Vises" : "Skjult"}</Badge>
+            </span>
+            <Button
+              busy={toggle.isPending && toggle.variables?.kind === row.kind}
+              disabled={toggle.isPending}
+              onClick={() => toggle.mutate({ kind: row.kind, on: !row.on })}
+            >
+              {row.on ? "Skjul" : "Vis"}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 

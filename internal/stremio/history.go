@@ -576,17 +576,18 @@ func (a *addon) historyCatalog(w http.ResponseWriter, r *http.Request, kind, ext
 }
 
 // historyRowOn reports whether the addon offers the watch-history row for
-// kind. STREMIO_HISTORY_MOVIES=false and STREMIO_HISTORY_SERIES=false turn
-// the rows off; playback is still recorded.
+// kind. The owner turns each row off on Media Manager's settings page;
+// playback is still recorded.
 func (a *addon) historyRowOn(kind string) bool {
 	if a.usenet == nil {
 		return false
 	}
+	settings := a.settings.currentSettings()
 	switch kind {
 	case "movie":
-		return !a.cfg.HideHistoryMovies
+		return !settings.HistoryMoviesHidden
 	case "series":
-		return !a.cfg.HideHistorySeries
+		return !settings.HistorySeriesHidden
 	}
 	return false
 }

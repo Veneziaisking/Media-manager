@@ -33,6 +33,7 @@ var (
 
 type addon struct {
 	usenet           *usenetService
+	settings         *viewerStore // the owner's addon settings; nil in tests means defaults
 	cfg              config
 	mm               *mediaManager
 	cinemeta         cinemeta

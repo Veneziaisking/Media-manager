@@ -6,7 +6,7 @@ Notable Media Manager changes are recorded here. The structure follows [Keep a C
 
 ### Added
 
-- **"Fortsæt film" and "Fortsæt serier" can be turned off.** `STREMIO_HISTORY_MOVIES=false` and `STREMIO_HISTORY_SERIES=false` in `.env.stremio` leave the addon's watch-history rows out of Nuvio, each on its own. Playback is still recorded, so next-episode preparation and saved season packs keep working. Both rows stay on by default; restart the API and refresh the addon in Nuvio after a change.
+- **"Fortsæt film" and "Fortsæt serier" can be hidden.** Indstillinger → Stremio og Nuvio has a card that shows or hides each of the addon's watch-history rows on its own (`PATCH /api/v1/settings/stremio` with `history_movies_enabled` / `history_series_enabled`). The choice is saved with the viewers in the addon's data folder and applies to every profile without a restart; refresh the addon in Nuvio to see it at once. Playback is still recorded, so next-episode preparation and saved season packs keep working. Both rows stay on by default.
 
 ## [0.1.0-beta.51] - 2026-12-07
 

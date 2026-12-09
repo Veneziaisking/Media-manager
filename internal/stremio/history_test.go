@@ -370,27 +370,34 @@ func TestHistoryRowsCanBeTurnedOffPerKind(t *testing.T) {
 	a := u.a
 	a.usenet = u
 	if got := strings.Join(ids(a), ","); got != "history-movies,history-series" {
-		t.Fatalf("default rows = %s", got)
+		t.Fatalf("without saved settings: rows = %s", got)
 	}
-	a.cfg.HideHistoryMovies = true
+	store := newViewerStore(filepath.Join(t.TempDir(), "viewers.json"))
+	a.settings = store
+	server := &Server{viewers: store}
+	off, on := false, true
+	if err := server.SetHistoryRows(&off, nil); err != nil {
+		t.Fatal(err)
+	}
 	if got := strings.Join(ids(a), ","); got != "history-series" || a.historyRowOn("movie") || !a.historyRowOn("series") {
 		t.Fatalf("movies off: rows = %s", got)
 	}
-	a.cfg.HideHistoryMovies, a.cfg.HideHistorySeries = false, true
-	if got := strings.Join(ids(a), ","); got != "history-movies" || !a.historyRowOn("movie") || a.historyRowOn("series") {
+	if err := server.SetHistoryRows(&on, &off); err != nil {
+		t.Fatal(err)
+	}
+	if movies, series := server.HistoryRows(); !movies || series {
+		t.Fatalf("HistoryRows = %v, %v", movies, series)
+	}
+	if got := strings.Join(ids(a), ","); got != "history-movies" {
 		t.Fatalf("series off: rows = %s", got)
+	}
+	// The setting survives a restart and leaves the shared links alone.
+	reopened := newViewerStore(store.path)
+	if settings := reopened.currentSettings(); settings.HistoryMoviesHidden || !settings.HistorySeriesHidden || settings.SharedLinksDisabled {
+		t.Fatalf("saved settings = %+v", settings)
 	}
 	a.usenet = nil
 	if got := ids(a); len(got) != 0 {
 		t.Fatalf("without Usenet: rows = %v", got)
-	}
-}
-
-func TestHistorySettingsReadFromEnvironment(t *testing.T) {
-	t.Setenv("STREMIO_HISTORY_MOVIES", "false")
-	t.Setenv("STREMIO_HISTORY_SERIES", "")
-	cfg, _ := loadConfig(Options{})
-	if !cfg.HideHistoryMovies || cfg.HideHistorySeries {
-		t.Fatalf("movies hidden %v, series hidden %v", cfg.HideHistoryMovies, cfg.HideHistorySeries)
 	}
 }

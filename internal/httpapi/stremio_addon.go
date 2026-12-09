@@ -14,25 +14,29 @@ import (
 // Media Manager fills it in after the addon has started, before the API
 // serves requests.
 type StremioAddon struct {
-	Enabled            bool   `json:"enabled"`
-	SharedLinksEnabled bool   `json:"shared_links_enabled"`
-	Version            string `json:"version,omitempty"`
-	ManifestURL        string `json:"manifest_url,omitempty"`
-	ConfigureURL       string `json:"configure_url,omitempty"`
-	KidsManifestURL    string `json:"kids_manifest_url,omitempty"`
-	KidsConfigureURL   string `json:"kids_configure_url,omitempty"`
+	Enabled            bool `json:"enabled"`
+	SharedLinksEnabled bool `json:"shared_links_enabled"`
+	// The watch-history rows "Fortsæt film" and "Fortsæt serier".
+	HistoryMoviesEnabled bool   `json:"history_movies_enabled"`
+	HistorySeriesEnabled bool   `json:"history_series_enabled"`
+	Version              string `json:"version,omitempty"`
+	ManifestURL          string `json:"manifest_url,omitempty"`
+	ConfigureURL         string `json:"configure_url,omitempty"`
+	KidsManifestURL      string `json:"kids_manifest_url,omitempty"`
+	KidsConfigureURL     string `json:"kids_configure_url,omitempty"`
 	// Error says why the addon did not start although it was asked to.
 	Error string `json:"error,omitempty"`
 }
 
 func (server *Server) stremioAddonSnapshot() StremioAddon {
-	addon := StremioAddon{SharedLinksEnabled: true}
+	addon := StremioAddon{}
 	if server.config.StremioAddon != nil {
 		addon = *server.config.StremioAddon
-		addon.SharedLinksEnabled = true
 	}
+	addon.SharedLinksEnabled, addon.HistoryMoviesEnabled, addon.HistorySeriesEnabled = true, true, true
 	if server.stremio != nil {
 		addon.SharedLinksEnabled = server.stremio.SharedLinksEnabled()
+		addon.HistoryMoviesEnabled, addon.HistorySeriesEnabled = server.stremio.HistoryRows()
 	}
 	return addon
 }
@@ -51,6 +55,8 @@ type StremioControl interface {
 	RemoveViewer(name string) error
 	SharedLinksEnabled() bool
 	SetSharedLinksEnabled(enabled bool) error
+	HistoryRows() (movies, series bool)
+	SetHistoryRows(movies, series *bool) error
 }
 
 // SetStremio connects the running addon; call it before serving requests.
@@ -176,7 +182,9 @@ func (server *Server) renameStremioViewer(writer http.ResponseWriter, request *h
 }
 
 type stremioSettingsInput struct {
-	SharedLinksEnabled *bool `json:"shared_links_enabled"`
+	SharedLinksEnabled   *bool `json:"shared_links_enabled"`
+	HistoryMoviesEnabled *bool `json:"history_movies_enabled"`
+	HistorySeriesEnabled *bool `json:"history_series_enabled"`
 }
 
 func (server *Server) updateStremioSettings(writer http.ResponseWriter, request *http.Request) {
@@ -184,11 +192,18 @@ func (server *Server) updateStremioSettings(writer http.ResponseWriter, request 
 		return
 	}
 	var input stremioSettingsInput
-	if err := decodeJSON(request, &input, 4<<10); err != nil || input.SharedLinksEnabled == nil {
-		writeError(writer, http.StatusBadRequest, "invalid_json", "request body must specify shared_links_enabled")
+	if err := decodeJSON(request, &input, 4<<10); err != nil || (input.SharedLinksEnabled == nil && input.HistoryMoviesEnabled == nil && input.HistorySeriesEnabled == nil) {
+		writeError(writer, http.StatusBadRequest, "invalid_json", "request body must specify shared_links_enabled, history_movies_enabled or history_series_enabled")
 		return
 	}
-	if err := server.stremio.SetSharedLinksEnabled(*input.SharedLinksEnabled); err != nil {
+	saved := true
+	if input.SharedLinksEnabled != nil {
+		saved = server.stremio.SetSharedLinksEnabled(*input.SharedLinksEnabled) == nil
+	}
+	if saved && (input.HistoryMoviesEnabled != nil || input.HistorySeriesEnabled != nil) {
+		saved = server.stremio.SetHistoryRows(input.HistoryMoviesEnabled, input.HistorySeriesEnabled) == nil
+	}
+	if !saved {
 		writeError(writer, http.StatusInternalServerError, "settings_not_saved", "the Stremio settings could not be saved")
 		return
 	}
