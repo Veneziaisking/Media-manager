@@ -111,6 +111,11 @@ carries their token, so their playback is shown under their name. Renaming a per
 1 MB, so a player's quick look at a file is not a session; a stream nobody reads for ten minutes
 ends.
 
+The addon also lists what you played through it as the rows "Fortsæt film" and "Fortsæt serier".
+**Indstillinger → Stremio og Nuvio → Rækker med det, du har set** shows or hides each row on its
+own, for every profile, without a restart (refresh the addon in Nuvio to see it at once). The choice
+is kept in `viewers.json`. Hidden rows still record playback, so the next episode is still prepared.
+
 ## Notes and limits
 
 - Stremio identifies titles by IMDb id; `tmdb:` ids work too (TMDB search rows, titles IMDb does

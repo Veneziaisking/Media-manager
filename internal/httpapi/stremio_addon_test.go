@@ -14,6 +14,20 @@ import (
 type fakeStremioControl struct {
 	sharedEnabled bool
 	sharedCleared int
+	historyHidden [2]bool
+}
+
+func (f *fakeStremioControl) HistoryRows() (bool, bool) {
+	return !f.historyHidden[0], !f.historyHidden[1]
+}
+func (f *fakeStremioControl) SetHistoryRows(movies, series *bool) error {
+	if movies != nil {
+		f.historyHidden[0] = !*movies
+	}
+	if series != nil {
+		f.historyHidden[1] = !*series
+	}
+	return nil
 }
 
 func (f *fakeStremioControl) Playback() ([]stremio.PlaybackSession, []stremio.PlaybackSession) {
@@ -61,6 +75,19 @@ func TestStremioSharedSettingsAndHistoryCleanupRoutes(t *testing.T) {
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &settingsEnv); err != nil || settingsEnv.Data.SharedLinksEnabled {
 		t.Fatalf("PATCH response = %+v err=%v", settingsEnv, err)
+	}
+
+	// The history rows change one at a time; the shared links stay off.
+	rec = call(http.MethodPatch, "/api/v1/settings/stremio", `{"history_movies_enabled":false}`)
+	if err := json.Unmarshal(rec.Body.Bytes(), &settingsEnv); rec.Code != http.StatusOK || err != nil || settingsEnv.Data.HistoryMoviesEnabled || !settingsEnv.Data.HistorySeriesEnabled || settingsEnv.Data.SharedLinksEnabled {
+		t.Fatalf("PATCH history movies: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = call(http.MethodPatch, "/api/v1/settings/stremio", `{"history_series_enabled":false}`)
+	if err := json.Unmarshal(rec.Body.Bytes(), &settingsEnv); rec.Code != http.StatusOK || err != nil || settingsEnv.Data.HistoryMoviesEnabled || settingsEnv.Data.HistorySeriesEnabled {
+		t.Fatalf("PATCH history series: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if rec = call(http.MethodPatch, "/api/v1/settings/stremio", `{}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("empty PATCH: status=%d", rec.Code)
 	}
 
 	rec = call(http.MethodDelete, "/api/v1/system/playback/shared-history", "")

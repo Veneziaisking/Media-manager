@@ -357,3 +357,47 @@ func TestPackedEpisodeStaysInsideFlatPack(t *testing.T) {
 		t.Fatalf("missing episode resolved to %q", got)
 	}
 }
+
+func TestHistoryRowsCanBeTurnedOffPerKind(t *testing.T) {
+	ids := func(a *addon) []string {
+		var got []string
+		for _, row := range a.historyManifestRows(nil) {
+			got = append(got, row["id"].(string))
+		}
+		return got
+	}
+	u := testHistoryService(t)
+	a := u.a
+	a.usenet = u
+	if got := strings.Join(ids(a), ","); got != "history-movies,history-series" {
+		t.Fatalf("without saved settings: rows = %s", got)
+	}
+	store := newViewerStore(filepath.Join(t.TempDir(), "viewers.json"))
+	a.settings = store
+	server := &Server{viewers: store}
+	off, on := false, true
+	if err := server.SetHistoryRows(&off, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(ids(a), ","); got != "history-series" || a.historyRowOn("movie") || !a.historyRowOn("series") {
+		t.Fatalf("movies off: rows = %s", got)
+	}
+	if err := server.SetHistoryRows(&on, &off); err != nil {
+		t.Fatal(err)
+	}
+	if movies, series := server.HistoryRows(); !movies || series {
+		t.Fatalf("HistoryRows = %v, %v", movies, series)
+	}
+	if got := strings.Join(ids(a), ","); got != "history-movies" {
+		t.Fatalf("series off: rows = %s", got)
+	}
+	// The setting survives a restart and leaves the shared links alone.
+	reopened := newViewerStore(store.path)
+	if settings := reopened.currentSettings(); settings.HistoryMoviesHidden || !settings.HistorySeriesHidden || settings.SharedLinksDisabled {
+		t.Fatalf("saved settings = %+v", settings)
+	}
+	a.usenet = nil
+	if got := ids(a); len(got) != 0 {
+		t.Fatalf("without Usenet: rows = %v", got)
+	}
+}

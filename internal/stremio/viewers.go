@@ -41,16 +41,26 @@ var (
 type viewerStore struct {
 	path string
 
-	mu                  sync.Mutex
-	viewers             []Viewer
-	sharedLinksDisabled bool
-	modTime             time.Time
-	checkedAt           time.Time
+	mu        sync.Mutex
+	viewers   []Viewer
+	settings  addonSettings
+	modTime   time.Time
+	checkedAt time.Time
 }
 
 type viewerFile struct {
-	Viewers             []Viewer `json:"viewers"`
-	SharedLinksDisabled bool     `json:"shared_links_disabled,omitempty"`
+	Viewers []Viewer `json:"viewers"`
+	addonSettings
+}
+
+// addonSettings are the owner's addon settings, kept next to the viewers.
+// Every field is off by default, so an older file keeps its meaning.
+type addonSettings struct {
+	SharedLinksDisabled bool `json:"shared_links_disabled,omitempty"`
+	// The watch-history rows ("Fortsæt film", "Fortsæt serier"). Playback is
+	// recorded either way.
+	HistoryMoviesHidden bool `json:"history_movies_hidden,omitempty"`
+	HistorySeriesHidden bool `json:"history_series_hidden,omitempty"`
 }
 
 func newViewerStore(path string) *viewerStore {
@@ -74,7 +84,7 @@ func (store *viewerStore) reloadLocked() {
 	info, err := os.Stat(store.path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			store.viewers, store.sharedLinksDisabled, store.modTime = nil, false, time.Time{}
+			store.viewers, store.settings, store.modTime = nil, addonSettings{}, time.Time{}
 		}
 		return
 	}
@@ -89,15 +99,15 @@ func (store *viewerStore) reloadLocked() {
 	if json.Unmarshal(raw, &file) != nil {
 		return
 	}
-	store.viewers, store.sharedLinksDisabled, store.modTime = file.Viewers, file.SharedLinksDisabled, info.ModTime()
+	store.viewers, store.settings, store.modTime = file.Viewers, file.addonSettings, info.ModTime()
 }
 
 func (store *viewerStore) saveListLocked(list []Viewer) error {
-	return store.saveStateLocked(list, store.sharedLinksDisabled)
+	return store.saveStateLocked(list, store.settings)
 }
 
-func (store *viewerStore) saveStateLocked(list []Viewer, sharedDisabled bool) error {
-	raw, err := json.MarshalIndent(viewerFile{Viewers: list, SharedLinksDisabled: sharedDisabled}, "", "  ")
+func (store *viewerStore) saveStateLocked(list []Viewer, settings addonSettings) error {
+	raw, err := json.MarshalIndent(viewerFile{Viewers: list, addonSettings: settings}, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -231,7 +241,7 @@ func (store *viewerStore) sharedLinksEnabled() bool {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	store.reloadLocked()
-	return !store.sharedLinksDisabled
+	return !store.settings.SharedLinksDisabled
 }
 
 // setSharedLinksEnabled turns the profile-wide shared links on or off while
@@ -241,11 +251,37 @@ func (store *viewerStore) setSharedLinksEnabled(enabled bool) error {
 	defer store.mu.Unlock()
 	store.checkedAt = time.Time{}
 	store.reloadLocked()
-	disabled := !enabled
-	if err := store.saveStateLocked(store.viewers, disabled); err != nil {
+	return store.updateSettingsLocked(func(settings *addonSettings) { settings.SharedLinksDisabled = !enabled })
+}
+
+// currentSettings returns the owner's addon settings; a nil store has the
+// defaults.
+func (store *viewerStore) currentSettings() addonSettings {
+	if store == nil {
+		return addonSettings{}
+	}
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	store.reloadLocked()
+	return store.settings
+}
+
+// updateSettings applies change to the saved addon settings.
+func (store *viewerStore) updateSettings(change func(*addonSettings)) error {
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	store.checkedAt = time.Time{}
+	store.reloadLocked()
+	return store.updateSettingsLocked(change)
+}
+
+func (store *viewerStore) updateSettingsLocked(change func(*addonSettings)) error {
+	next := store.settings
+	change(&next)
+	if err := store.saveStateLocked(store.viewers, next); err != nil {
 		return fmt.Errorf("save viewer settings: %w", err)
 	}
-	store.sharedLinksDisabled = disabled
+	store.settings = next
 	return nil
 }
 

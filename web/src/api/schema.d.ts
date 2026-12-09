@@ -1792,8 +1792,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Turn the profile-wide shared Stremio/Nuvio links on or off
-         * @description When shared_links_enabled is false, only personal viewer addresses work; the shared main and kids addresses answer 404. 409 stremio_off when the addon is not running.
+         * Change the Stremio/Nuvio addon settings
+         * @description Send at least one field; the others stay as they are. When shared_links_enabled is false, only personal viewer addresses work; the shared main and kids addresses answer 404. history_movies_enabled and history_series_enabled show or hide the "Fortsæt film" and "Fortsæt serier" rows in Nuvio (playback is still recorded). 409 stremio_off when the addon is not running.
          *
          *     Changes Media Manager state or queues local work. Audited.
          */
@@ -3969,6 +3969,8 @@ export interface components {
             configure_url?: string;
             enabled?: boolean;
             error?: string;
+            history_movies_enabled?: boolean;
+            history_series_enabled?: boolean;
             kids_configure_url?: string;
             kids_manifest_url?: string;
             manifest_url?: string;
@@ -3976,6 +3978,8 @@ export interface components {
             version?: string;
         };
         StremioSettingsInput: {
+            history_movies_enabled?: boolean;
+            history_series_enabled?: boolean;
             shared_links_enabled?: boolean;
         };
         StremioViewerInput: {
@@ -7396,7 +7400,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": WithRequired<components["schemas"]["StremioSettingsInput"], "shared_links_enabled">;
+                "application/json": components["schemas"]["StremioSettingsInput"];
             };
         };
         responses: {

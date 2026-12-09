@@ -363,6 +363,32 @@ func (server *Server) SetSharedLinksEnabled(enabled bool) error {
 	return server.viewers.setSharedLinksEnabled(enabled)
 }
 
+// HistoryRows reports whether the "Fortsæt film" and "Fortsæt serier" rows
+// are offered.
+func (server *Server) HistoryRows() (movies, series bool) {
+	if server == nil {
+		return true, true
+	}
+	settings := server.viewers.currentSettings()
+	return !settings.HistoryMoviesHidden, !settings.HistorySeriesHidden
+}
+
+// SetHistoryRows turns the "Fortsæt film" and "Fortsæt serier" rows on or
+// off; nil leaves a row as it is. Playback is recorded either way.
+func (server *Server) SetHistoryRows(movies, series *bool) error {
+	if server == nil || server.viewers == nil {
+		return nil
+	}
+	return server.viewers.updateSettings(func(settings *addonSettings) {
+		if movies != nil {
+			settings.HistoryMoviesHidden = !*movies
+		}
+		if series != nil {
+			settings.HistorySeriesHidden = !*series
+		}
+	})
+}
+
 // ClearSharedPlaybackHistory removes finished playback entries recorded on a
 // shared profile link and returns how many rows were removed.
 func (server *Server) ClearSharedPlaybackHistory() int {
@@ -392,6 +418,9 @@ func NewServer(ctx context.Context, options Options) (*Server, error) {
 		profiles = append(profiles, newAddon(cfg, mm, cinemeta{base: cfg.CinemetaURL, client: apiClient}))
 	}
 	viewers := newViewerStore(dataPath("viewers.json"))
+	for _, profile := range profiles {
+		profile.settings = viewers
+	}
 	tracker := newPlaybackTracker(dataPath("playback-history.json"))
 	handler, err := newProfileHandler(viewers, tracker, profiles...)
 	if err != nil {

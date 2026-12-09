@@ -33,6 +33,7 @@ var (
 
 type addon struct {
 	usenet           *usenetService
+	settings         *viewerStore // the owner's addon settings; nil in tests means defaults
 	cfg              config
 	mm               *mediaManager
 	cinemeta         cinemeta
@@ -343,7 +344,7 @@ func (a *addon) catalog(w http.ResponseWriter, r *http.Request) {
 	kind := r.PathValue("type")
 	rest := strings.TrimSuffix(r.PathValue("rest"), ".json")
 	catalogID, extraRaw, _ := strings.Cut(rest, "/")
-	if a.usenet != nil && ((kind == "movie" && catalogID == "history-movies") || (kind == "series" && catalogID == "history-series")) {
+	if ((kind == "movie" && catalogID == "history-movies") || (kind == "series" && catalogID == "history-series")) && a.historyRowOn(kind) {
 		a.historyCatalog(w, r, kind, extraRaw)
 		return
 	}

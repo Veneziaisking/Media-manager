@@ -221,9 +221,10 @@ export const loadLibraryGaps = async (signal?: AbortSignal): Promise<APILibraryG
   const data = await requestJSON<APILibraryGaps | null>("/api/v1/media/gaps", { signal })
   return { series: data?.series ?? [], movies: data?.movies ?? [] }
 }
-export type APIStremioAddon = { enabled: boolean; shared_links_enabled?: boolean; version?: string; manifest_url?: string; configure_url?: string; kids_manifest_url?: string; kids_configure_url?: string; error?: string }
+export type APIStremioAddon = { enabled: boolean; shared_links_enabled?: boolean; history_movies_enabled?: boolean; history_series_enabled?: boolean; version?: string; manifest_url?: string; configure_url?: string; kids_manifest_url?: string; kids_configure_url?: string; error?: string }
 export const loadStremioAddon = (signal?: AbortSignal) => requestJSON<APIStremioAddon>("/api/v1/settings/stremio", { signal })
-export const updateStremioSettings = (sharedLinksEnabled: boolean) => requestJSON<APIStremioAddon>("/api/v1/settings/stremio", { method: "PATCH", body: JSON.stringify({ shared_links_enabled: sharedLinksEnabled }) })
+export type StremioSettingsChange = { shared_links_enabled?: boolean; history_movies_enabled?: boolean; history_series_enabled?: boolean }
+export const updateStremioSettings = (change: StremioSettingsChange) => requestJSON<APIStremioAddon>("/api/v1/settings/stremio", { method: "PATCH", body: JSON.stringify(change) })
 export type APIPlaybackSession = {
   id: string; viewer: string; profile: string; kind: string; title: string; year?: number; season?: number; episode?: number; imdb?: string; poster?: string
   release?: string; source: string; quality?: string; size_bytes?: number; position_bytes: number; duration_seconds?: number; bytes_sent: number

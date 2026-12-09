@@ -575,14 +575,32 @@ func (a *addon) historyCatalog(w http.ResponseWriter, r *http.Request, kind, ext
 	writeJSON(w, http.StatusOK, 0, map[string]any{"metas": metas})
 }
 
-func (a *addon) historyManifestRows(extra []map[string]any) []map[string]any {
+// historyRowOn reports whether the addon offers the watch-history row for
+// kind. The owner turns each row off on Media Manager's settings page;
+// playback is still recorded.
+func (a *addon) historyRowOn(kind string) bool {
 	if a.usenet == nil {
-		return nil
+		return false
 	}
-	return []map[string]any{
-		{"type": "movie", "id": "history-movies", "name": "Fortsæt film", "extra": extra},
-		{"type": "series", "id": "history-series", "name": "Fortsæt serier", "extra": extra},
+	settings := a.settings.currentSettings()
+	switch kind {
+	case "movie":
+		return !settings.HistoryMoviesHidden
+	case "series":
+		return !settings.HistorySeriesHidden
 	}
+	return false
+}
+
+func (a *addon) historyManifestRows(extra []map[string]any) []map[string]any {
+	var rows []map[string]any
+	if a.historyRowOn("movie") {
+		rows = append(rows, map[string]any{"type": "movie", "id": "history-movies", "name": "Fortsæt film", "extra": extra})
+	}
+	if a.historyRowOn("series") {
+		rows = append(rows, map[string]any{"type": "series", "id": "history-series", "name": "Fortsæt serier", "extra": extra})
+	}
+	return rows
 }
 
 // packRootOf returns the release folder (<category>/<release>) that holds a
